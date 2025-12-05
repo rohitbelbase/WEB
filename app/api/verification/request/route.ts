@@ -1,27 +1,34 @@
-import { NextResponse } from 'next/server';
-import { VerificationService } from '@/lib/verification';
+import { NextRequest, NextResponse } from 'next/server';
+import { createVerificationRequest } from '../../../../lib/verification';
 
-export async function POST(request: Request) {
+export async function POST(req: NextRequest) {
   try {
-    const { userId, note } = await request.json();
+    const body = await req.json();
 
-    if (!userId) {
-      return NextResponse.json(
-        { error: 'userId is required' },
-        { status: 400 }
-      );
+    const userId = Number(body.userId);
+    const method = String(body.method || '').trim();
+    const note = body.note ? String(body.note).trim() : null;
+    const phoneNumber = body.phoneNumber ? String(body.phoneNumber).trim() : null;
+    const documentUrl = body.documentUrl ? String(body.documentUrl).trim() : null;
+
+    if (!userId || !method) {
+      return NextResponse.json({ error: 'userId and method are required' }, { status: 400 });
     }
 
-    const result = await VerificationService.submitVerificationRequest(
-      Number(userId),
-      note
-    );
+    const request = await createVerificationRequest({
+      userId,
+      method,
+      note,
+      phoneNumber,
+      documentUrl,
+    });
 
-    return NextResponse.json(result);
-  } catch (error) {
+    return NextResponse.json({ success: true, request }, { status: 201 });
+  } catch (err: any) {
+    console.error('Error creating verification request:', err);
     return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 400 }
+      { error: err?.message || 'Failed to create verification request' },
+      { status: 400 },
     );
   }
 }

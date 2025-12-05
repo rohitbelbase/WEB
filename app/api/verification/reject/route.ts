@@ -1,27 +1,20 @@
 import { NextResponse } from 'next/server';
-import { VerificationService } from '@/lib/verification';
+import { rejectVerificationRequest } from '../../../../lib/verification';
 
-export async function POST(request: Request) {
+export async function POST(req: Request) {
   try {
-    const { requestId, reason } = await request.json();
+    const body = await req.json();
+    const id = Number(body.id);
+    const note = body.note as string | undefined;
 
-    if (!requestId || !reason) {
-      return NextResponse.json(
-        { error: 'requestId and reason are required' },
-        { status: 400 }
-      );
+    if (!id || Number.isNaN(id)) {
+      return NextResponse.json({ error: 'Missing id' }, { status: 400 });
     }
 
-    const result = await VerificationService.rejectVerification(
-      Number(requestId),
-      reason
-    );
-
-    return NextResponse.json(result);
+    const updated = await rejectVerificationRequest(id, note);
+    return NextResponse.json({ item: updated });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 400 }
-    );
+    console.error('Reject error', error);
+    return NextResponse.json({ error: 'Failed to reject' }, { status: 500 });
   }
 }

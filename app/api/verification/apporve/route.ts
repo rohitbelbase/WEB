@@ -1,27 +1,19 @@
 import { NextResponse } from 'next/server';
-import { VerificationService } from '@/lib/verification';
+import { approveVerificationRequest } from '../../../../lib/verification';
 
-export async function POST(request: Request) {
+export async function POST(req: Request) {
   try {
-    const { requestId, note } = await request.json();
+    const body = await req.json();
+    const id = Number(body.id);
 
-    if (!requestId) {
-      return NextResponse.json(
-        { error: 'requestId is required' },
-        { status: 400 }
-      );
+    if (!id || Number.isNaN(id)) {
+      return NextResponse.json({ error: 'Missing id' }, { status: 400 });
     }
 
-    const result = await VerificationService.approveVerification(
-      Number(requestId),
-      note
-    );
-
-    return NextResponse.json(result);
+    const updated = await approveVerificationRequest(id);
+    return NextResponse.json({ item: updated });
   } catch (error) {
-    return NextResponse.json(
-      { error: error instanceof Error ? error.message : 'Unknown error' },
-      { status: 400 }
-    );
+    console.error('Approve error', error);
+    return NextResponse.json({ error: 'Failed to approve' }, { status: 500 });
   }
 }
