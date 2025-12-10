@@ -4,7 +4,7 @@ import { distanceInKm } from "@/lib/distance";
 
 export const runtime = "nodejs";
 
-// GET /api/matches?userId=1&maxDistanceKm=20
+// GET /api/location?userId=1&maxDistanceKm=20
 export async function GET(req: Request) {
   try {
     const { searchParams } = new URL(req.url);
